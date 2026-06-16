@@ -1,0 +1,57 @@
+[project]
+name = "safenano"
+version = "0.1.0"
+description = "企业级安全 Agent 平台 — 沙箱隔离 · 可配 LLM · 审批管控"
+authors = [{ name = "safenano" }]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "sqlalchemy>=2.0",
+    "alembic>=1.14",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "httpx>=0.28",
+    "docker>=7.1",
+    "pyyaml>=6.0",
+    "python-jose[cryptography]>=3.3",
+    "passlib[bcrypt]>=1.7",
+    "bcrypt<4.1",
+    "aiosqlite>=0.20",
+    "greenlet>=3.1",
+    "rich>=13.9",
+    "click>=8.1",
+    "prompt-toolkit>=3.0",
+    "structlog>=24.4",
+    "tenacity>=9.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.28",
+    "ruff>=0.7",
+    "mypy>=1.13",
+]
+
+[project.scripts]
+safenano = "safenano.gateway.cli:cli"
+safenano-serve = "safenano.main:serve"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+ignore_missing_imports = true
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,134 @@
+# ============================================================
+# SafeNano — 企业级安全 Agent 平台
+# 沙箱隔离 · 可配 LLM · 完整安全管控
+# ============================================================
+
+# ---- 服务 ----
+server:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 2
+  secret_key: "change-me-in-production"
+  allowed_origins: ["*"]
+
+# ---- 数据库 ----
+database:
+  url: "sqlite+aiosqlite:///data/safenano.db"
+  # url: "postgresql+asyncpg://user:pass@localhost:5432/safenano"
+
+# ---- LLM 配置 (OpenAI 兼容) ----
+llm:
+  default_provider: "deepseek_api"
+  providers:
+    mock:
+      type: mock
+      model: "mock-model"
+      models:
+        - name: "mock-model"
+          context_length: 4096
+          supports_tools: false
+          supports_vision: false
+    vllm:
+      type: openai_compatible
+      base_url: "http://localhost:8001/v1"
+      api_key: "not-needed"
+      model: "deepseek-chat"
+      models:
+        - name: "deepseek-chat"
+          context_length: 131072
+          supports_tools: true
+          supports_vision: false
+    deepseek_api:
+      type: openai_compatible
+      base_url: "https://api.deepseek.com"
+      api_key: "${DEEPSEEK_API_KEY}"
+      model: "deepseek-chat"
+      models:
+        - name: "deepseek-chat"
+          context_length: 65536
+          supports_tools: true
+          supports_vision: false
+
+# ---- 沙箱配置 ----
+sandbox:
+  default_runtime: "local"
+  runtimes:
+    docker:
+      enabled: true
+      default_image: "python:3.11-slim"
+      network_enabled: false
+      memory_limit: "512m"
+      cpu_limit: 1.0
+      timeout: 300
+      max_file_size: 10485760  # 10MB
+    local:
+      enabled: true
+      allowed_paths: ["/tmp/safenano"]
+      timeout: 60
+
+# ---- 安全管控 ----
+security:
+  auth:
+    enabled: true
+    jwt_algorithm: "HS256"
+    access_token_expire_minutes: 60
+    refresh_token_expire_days: 7
+  approval:
+    enabled: true
+    require_for:
+      - tool:execute_code
+      - tool:deploy
+      - tool:delete_resource
+      - tool:network_access
+    auto_approve_domains:
+      - "*.github.com"
+      - "pypi.org"
+    approval_timeout: 3600  # 审批超时 1 小时
+  rate_limit:
+    enabled: true
+    requests_per_minute: 30
+    tokens_per_day: 1000000
+  audit:
+    enabled: true
+    retention_days: 90
+    log_to_file: true
+    log_to_db: true
+  pii:
+    enabled: true
+    patterns:
+      - email
+      - phone
+      - id_card
+      - api_key
+    redaction_string: "[REDACTED]"
+
+# ---- 用户 & 组织 ----
+users:
+  default_role: "member"
+  roles:
+    admin:
+      permissions: ["*"]
+    operator:
+      permissions: ["session:*", "sandbox:read", "audit:read", "tools:execute"]
+    member:
+      permissions: ["session:own", "sandbox:execute", "tools:read"]
+    auditor:
+      permissions: ["audit:read", "session:read"]
+
+# ---- 平台接入 ----
+gateways:
+  web:
+    enabled: true
+    path: "/chat"
+  cli:
+    enabled: true
+  telegram:
+    enabled: false
+    token: "${TELEGRAM_BOT_TOKEN}"
+
+# ---- 日志 ----
+logging:
+  level: "INFO"
+  format: "json"  # json | console
+  output: ["stdout", "file"]
+  file: "data/logs/safenano.log"
